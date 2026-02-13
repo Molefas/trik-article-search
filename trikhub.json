@@ -1,0 +1,12 @@
+{
+  "displayName": "Article Search Trik",
+  "shortDescription": "Article Search Trik - For demo purposes only",
+  "categories": ["search", "content", "demo"],
+  "keywords": ["articles", "search", "reading", "demo", "privilege-separation"],
+  "author": {
+    "name": "Molefas",
+    "github": "Molefas"
+  },
+  "repository": "https://github.com/Molefas/trik-article-search",
+  "homepage": "https://github.com/Molefas/trik-article-search"
+}

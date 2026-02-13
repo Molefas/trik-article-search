@@ -1,0 +1,26 @@
+{
+  "name": "@molefas/trik-article-search",
+  "version": "1.0.1",
+  "description": "Article search demo with privilege separation",
+  "type": "module",
+  "main": "dist/graph.js",
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist",
+    "test": "tsx test-trik.ts",
+    "prepublish": "npm run build"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "@trikhub/manifest": "^0.4.0"
+  },
+  "devDependencies": {
+    "@trikhub/gateway": "^0.4.0",
+    "@types/node": "^20.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
