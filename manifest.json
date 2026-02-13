@@ -170,10 +170,19 @@
   },
 
   "config": {
-    "required": [
+    "required": [],
+    "optional": [
       {
         "key": "ANTHROPIC_API_KEY",
-        "description": "Anthropic API key for Claude models (used for reference resolution and semantic search)"
+        "description": "Anthropic API key for Claude models (priority 1)"
+      },
+      {
+        "key": "OPENAI_API_KEY",
+        "description": "OpenAI API key for GPT models (priority 2)"
+      },
+      {
+        "key": "GOOGLE_API_KEY",
+        "description": "Google API key for Gemini models (priority 3)"
       }
     ]
   },

@@ -1,6 +1,6 @@
 import type { SessionHistoryEntry } from '@trikhub/manifest';
-import Anthropic from '@anthropic-ai/sdk';
 import { ARTICLES, getArticleById } from './data.js';
+import { detectProvider, createLLMClient, type LLMClient } from './llm.js';
 import type {
   SkillInput,
   SkillOutput,
@@ -10,7 +10,7 @@ import type {
   TopicCategory,
 } from './types.js';
 
-async function handleSearch(topic: string, anthropic: Anthropic): Promise<SearchOutput> {
+async function handleSearch(topic: string, llm: LLMClient): Promise<SearchOutput> {
   if (!topic || typeof topic !== 'string') {
     return { responseMode: 'template', agentData: { template: 'error' } };
   }
@@ -20,13 +20,10 @@ async function handleSearch(topic: string, anthropic: Anthropic): Promise<Search
   ).join('\n');
 
   try {
-    const response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 200,
-      messages: [
-        {
-          role: 'user',
-          content: `Given this search query: "${topic}"
+    const text = await llm.complete([
+      {
+        role: 'user',
+        content: `Given this search query: "${topic}"
             Available articles:
             ${articleSummaries}
 
@@ -34,11 +31,8 @@ async function handleSearch(topic: string, anthropic: Anthropic): Promise<Search
 
             Reply in JSON format only, no other text:
             {"matchingIds": ["art-001", "art-002"], "topic": "AI"}`,
-        },
-      ],
-    });
-
-    const text = response.content[0].type === 'text' ? response.content[0].text.trim() : '';
+      },
+    ]);
     const result = JSON.parse(text) as { matchingIds: string[]; topic: TopicCategory };
     const matchingIds = result.matchingIds || [];
     const normalizedTopic = result.topic || 'other';
@@ -68,7 +62,7 @@ async function handleSearch(topic: string, anthropic: Anthropic): Promise<Search
 async function resolveReference(
   reference: string,
   history: SessionHistoryEntry[],
-  anthropic: Anthropic
+  llm: LLMClient
 ): Promise<string | null> {
   const historyContext =
     history.length > 0
@@ -93,26 +87,22 @@ async function resolveReference(
   ).join('\n');
 
   try {
-    const response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 50,
-      messages: [
+    const text = await llm.complete(
+      [
         {
           role: 'user',
           content: `Based on the conversation history and available articles, what article ID does "${reference}" refer to?
+            Available articles:
+            ${articleSummaries}
 
-Available articles:
-${articleSummaries}
+            Conversation history:
+            ${historyContext}
 
-Conversation history:
-${historyContext}
-
-Reply with ONLY the article ID (e.g., "art-001") or "null" if you cannot determine it.`,
+            Reply with ONLY the article ID (e.g., "art-001") or "null" if you cannot determine it.`,
         },
       ],
-    });
-
-    const text = response.content[0].type === 'text' ? response.content[0].text.trim() : '';
+      50
+    );
     return text === 'null' || text === '' ? null : text;
   } catch (error) {
     console.error('[Skill] LLM reference resolution failed:', error);
@@ -124,12 +114,12 @@ async function handleDetails(
   articleId: string | undefined,
   reference: string | undefined,
   history: SessionHistoryEntry[],
-  anthropic: Anthropic
+  llm: LLMClient
 ): Promise<DetailsOutput> {
   let targetId = articleId;
 
   if (!targetId && reference) {
-    targetId = (await resolveReference(reference, history, anthropic)) ?? undefined;
+    targetId = (await resolveReference(reference, history, llm)) ?? undefined;
   }
 
   if (!targetId) {
@@ -196,22 +186,27 @@ function handleList(articleIds: string[] | undefined, history: SessionHistoryEnt
 async function invoke(input: SkillInput): Promise<SkillOutput> {
   const { action, session, config } = input;
   const history = session?.history ?? [];
-  const apiKey = config?.get('ANTHROPIC_API_KEY');
 
-  console.log('[Skill] invoke called:', { action, hasConfig: !!config, hasApiKey: !!apiKey });
-
-  if (!apiKey) {
-    console.error('[Skill] No API key found');
+  if (!config) {
+    console.error('[Skill] No config provided');
     return { responseMode: 'template', agentData: { template: 'error' } } as SearchOutput;
   }
 
-  const anthropic = new Anthropic({ apiKey });
+  const llmConfig = detectProvider(config);
+  console.log('[Skill] invoke called:', { action, provider: llmConfig?.provider ?? 'none' });
+
+  if (!llmConfig) {
+    console.error('[Skill] No API key found (checked ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_API_KEY)');
+    return { responseMode: 'template', agentData: { template: 'error' } } as SearchOutput;
+  }
+
+  const llm = createLLMClient(llmConfig);
 
   switch (action) {
     case 'search':
-      return handleSearch(input.input.topic ?? '', anthropic);
+      return handleSearch(input.input.topic ?? '', llm);
     case 'details':
-      return handleDetails(input.input.articleId, input.input.reference, history, anthropic);
+      return handleDetails(input.input.articleId, input.input.reference, history, llm);
     case 'list':
       return handleList(input.input.articleIds, history);
     default:
