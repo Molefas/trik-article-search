@@ -6,6 +6,11 @@ A very basic demo/mock trik that searches for and retrieves articles. Simply use
 
 ```bash
 trik install @molefas/trik-article-search
+
+# Add your anthropic key to the .trikhub/secrets.json
+
+npm run build
+npm run test
 ```
 
-More documentation comming soon.
+*More documentation comming soon.*
