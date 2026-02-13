@@ -1,6 +1,6 @@
 {
   "name": "@molefas/trik-article-search",
-  "version": "1.0.1",
+  "version": "2.0.1",
   "description": "Article search demo with privilege separation",
   "type": "module",
   "main": "dist/graph.js",
