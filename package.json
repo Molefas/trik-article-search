@@ -1,6 +1,6 @@
 {
   "name": "@molefas/trik-article-search",
-  "version": "2.0.1",
+  "version": "2.0.3",
   "description": "Article search demo with privilege separation",
   "type": "module",
   "main": "dist/graph.js",
@@ -12,10 +12,10 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.39.0",
-    "@trikhub/manifest": "^0.4.0"
+    "@trikhub/manifest": "^0.7.0"
   },
   "devDependencies": {
-    "@trikhub/gateway": "^0.4.0",
+    "@trikhub/gateway": "^0.7.0",
     "@types/node": "^20.0.0",
     "tsx": "^4.0.0",
     "typescript": "^5.6.0"
